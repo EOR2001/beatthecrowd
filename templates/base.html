@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat the Crowd</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav>
+  <a class="brand" href="{{ url_for('index') }}"><i></i><span><b>BEAT THE CROWD</b><small>Combat sports</small></span></a>
+  <a href="{{ url_for('leaderboard') }}">Table</a>
+  {% if g.user %}
+    <a href="{{ url_for('leagues') }}">Leagues</a>
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="link">Log out</button></form>
+  {% else %}
+    <a href="{{ url_for('login') }}">Log in</a> <a href="{{ url_for('signup') }}">Sign up</a>
+  {% endif %}
+</nav>
+<main>
+  {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+  {% block body %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='countdown.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="hero">
+<span class="tag">{{ event.promotion }}</span>
+<h1>{{ event.name }}</h1>
+<p>{{ event.starts_at|when }} (Irish time){% if locked %} · picks locked{% endif %}</p>
+{% if not locked %}<p class="countdown" data-starts="{{ event.starts_at }}"></p>{% endif %}
+{% if event.url %}<p><a href="{{ event.url }}" target="_blank" rel="noopener noreferrer">Official event page ↗</a></p>{% endif %}
+</header>
+<form method="post">
+<input type="hidden" name="csrf" value="{{ session.csrf }}">
+{% for section, heading in [('main', 'Main card'), ('prelim', 'Prelims')] %}
+{% set group = fights|selectattr('section', 'equalto', section)|list %}
+{% if group %}<h2>{{ heading }}</h2>{% endif %}
+{% for f in group %}
+<fieldset class="card" {{ 'disabled' if locked }}>
+  <div class="sides">
+  {% for side, name in [('red', f.red), ('blue', f.blue)] %}
+    <label class="{{ side }}"><input type="radio" name="fight{{ f.id }}" value="{{ side }}" {{ 'checked' if mine.get(f.id) == side }}><span>
+      {% set photo = f[side ~ '_photo'] %}
+      <img src="{{ photo or url_for('static', filename='fighter-' ~ side ~ '.svg') }}" alt="" width="88" height="88">
+      {{ name }}{% if f.result == side %} ✓ WON{% endif %}
+      {% if f[side ~ '_country'] %}<small>{{ f[side ~ '_country'] }}</small>{% endif %}</span></label>
+  {% endfor %}
+  </div>
+  {% set rows = tape_rows(f) %}
+  {% if rows %}
+  <details>
+    <summary>Tale of the tape</summary>
+    <table class="tape">
+      <tr><th>{{ f.red }}</th><th></th><th>{{ f.blue }}</th></tr>
+      {% for label, r, b in rows %}<tr><td>{{ r }}</td><td>{{ label }}</td><td>{{ b }}</td></tr>{% endfor %}
+    </table>
+  </details>
+  {% endif %}
+  {% if f.result == 'void' %}<small>Draw or cancelled: doesn't score</small>{% endif %}
+  {% if f.id in crowd %}{% set c = crowd[f.id] %}
+    <div class="bar" role="img" aria-label="Crowd: {{ c.red }}% {{ f.red }}, {{ c.blue }}% {{ f.blue }}" title="{{ c.red }}% / {{ c.blue }}%"><i style="width:{{ c.red }}%"></i></div>
+    {% if c.red == c.blue %}<small>The crowd is split 50/50</small>
+    {% elif c.red > c.blue %}<small style="color:#ff8a70">{{ c.red }}% of the crowd picked {{ f.red }}</small>
+    {% else %}<small style="color:#7db4ff">{{ c.blue }}% of the crowd picked {{ f.blue }}</small>{% endif %}
+  {% endif %}
+</fieldset>
+{% endfor %}
+{% endfor %}
+{% if not locked %}<button class="send">Send my picks</button>{% endif %}
+</form>
+{% endblock %}

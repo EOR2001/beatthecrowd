@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Admin</h1>
+{% if not authed %}
+<form method="post" class="stack"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+<label>Admin password <input name="password" type="password" required></label><button class="send">Enter</button></form>
+{% else %}
+<h2>Add an event</h2>
+<form method="post" class="stack"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="add">
+<label>Promotion <input name="promotion" required></label>
+<label>Event name <input name="name" required></label>
+<label>Start (Irish time) <input name="starts_at" type="datetime-local" required></label>
+<label>Where to watch <input name="watch"></label>
+<label>Official event page <input name="url" type="url" placeholder="https://…"></label>
+<label>Card, one fight per line: Name vs Name. Put "Main card" or "Prelims" on its own line to start a section. <textarea name="card" rows="8" required></textarea></label>
+<button class="send">Add event</button></form>
+<h2>Results and tale of the tape</h2>
+<p>Tape order: record, age, height, reach, stance (comma separated; leave a gap empty, like 9-0,25,,,).</p>
+{% for e in events %}
+<form method="post" class="card stack"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+<b>{{ e.name }}</b>
+<label>Official event page <input name="event_url{{ e.id }}" type="url" value="{{ e.url }}" placeholder="https://…"></label>
+{% for f in fights[e.id] %}
+<label>{{ f.red }} vs {{ f.blue }}
+<select name="result{{ f.id }}">
+  {% for value, text in [('', 'No result yet'), ('red', f.red), ('blue', f.blue), ('void', 'Draw / cancelled')] %}
+  <option value="{{ value }}" {{ 'selected' if (f.result or '') == value }}>{{ text }}</option>{% endfor %}
+</select></label>
+<label>{{ f.red }} photo link <input name="red_photo{{ f.id }}" value="{{ f.red_photo }}" placeholder="https://… or /static/name.jpg"></label>
+<label>{{ f.blue }} photo link <input name="blue_photo{{ f.id }}" value="{{ f.blue_photo }}" placeholder="https://… or /static/name.jpg"></label>
+<label>{{ f.red }} country <input name="red_country{{ f.id }}" value="{{ f.red_country }}" maxlength="60"></label>
+<label>{{ f.blue }} country <input name="blue_country{{ f.id }}" value="{{ f.blue_country }}" maxlength="60"></label>
+<label>{{ f.red }} tape <input name="red_tape{{ f.id }}" value="{{ f.red_tape }}" maxlength="100"></label>
+<label>{{ f.blue }} tape <input name="blue_tape{{ f.id }}" value="{{ f.blue_tape }}" maxlength="100"></label>
+{% endfor %}
+<button class="send">Save</button></form>
+{% endfor %}
+<h2>Delete</h2>
+{% for action, items, field in [('delete_event', events, 'name'), ('delete_user', users, 'username')] %}
+<h3>{{ 'Events' if action == 'delete_event' else 'Users' }}</h3>
+{% for item in items %}
+<form method="post" class="card del"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="id" value="{{ item.id }}">
+<b>{{ item[field] }}</b>
+<label><input type="checkbox" name="confirm" required> Sure?</label>
+<button>Delete</button></form>
+{% endfor %}
+{% endfor %}
+{% endif %}
+{% endblock %}

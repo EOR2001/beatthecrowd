@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Leagues</h1>
+{% for l in leagues %}<a class="card" href="{{ url_for('league', league_id=l.id) }}"><b>{{ l.name }}</b><br>Code {{ l.code }}</a>{% endfor %}
+<form method="post" class="stack">
+<input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="join">
+<label>Join with a code <input name="code" maxlength="6" required></label><button class="send">Join</button>
+</form>
+<form method="post" class="stack">
+<input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="create">
+<label>Start a league <input name="name" maxlength="30" required></label><button class="send">Create</button>
+</form>
+{% endblock %}

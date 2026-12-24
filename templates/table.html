@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ title }}</h1>
+{% if code %}<p>Invite friends with code <b>{{ code }}</b></p>{% endif %}
+<table>
+<tr><th>#</th><th>Player</th><th>Correct</th></tr>
+{% for r in rows %}<tr><td>{{ loop.index }}</td><td>{{ r.username }}</td><td>{{ r.correct }} / {{ r.decided }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

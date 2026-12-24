@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% macro row(e, past=False) %}
+{% set d = (e.starts_at|when).replace(',', '').split() %}
+<a class="row{{ ' past' if past }}" href="{{ url_for('event', event_id=e.id) }}">
+  <span class="date"><b>{{ d[1] }}</b>{{ d[2] }}</span>
+  <span class="info"><span class="promo">{{ e.promotion }}</span><b>{{ e.name }}</b><span class="meta">{{ d[0] }} {{ d[3] }}{% if e.watch %} · {{ e.watch }}{% endif %}</span>{% if not past %}<span class="countdown" data-starts="{{ e.starts_at }}"></span>{% endif %}</span>
+  <span class="go" aria-hidden="true">›</span>
+</a>
+{% endmacro %}
+{% block body %}
+<div class="chips">
+  <a class="{{ 'on' if not promo }}" href="{{ url_for('index') }}">All events</a>
+  {% for p in promos %}<a class="{{ 'on' if p == promo }}" href="{{ url_for('index', promotion=p) }}">{{ p }}</a>{% endfor %}
+</div>
+{% if upcoming %}{% set e = upcoming[0] %}
+<a class="hero" href="{{ url_for('event', event_id=e.id) }}">
+  <span class="tag">Next up · {{ e.promotion }}</span>
+  <h1>{{ e.name }}</h1>
+  <span class="meta">{{ e.starts_at|when }}{% if e.watch %} · {{ e.watch }}{% endif %}</span>
+  <span class="countdown" data-starts="{{ e.starts_at }}"></span>
+  <span class="cta">Make your picks</span>
+</a>
+{% if upcoming|length > 1 %}<h2>Coming up</h2>
+  {% for e in upcoming[1:] %}{{ row(e) }}{% endfor %}
+{% endif %}
+{% else %}<p class="empty">Nothing coming up.</p>{% endif %}
+{% if past %}<h2>Past events</h2>
+  {% for e in past %}{{ row(e, True) }}{% endfor %}
+{% endif %}
+{% endblock %}
