@@ -30,7 +30,7 @@ summary{display:block;text-align:center;border:1px solid #4a4d57;border-radius:1
 .tape td,.tape th{text-align:center;width:33%}
 .tape td:nth-child(2){color:#b5b7be}
 .sides span{flex-direction:column;gap:6px;padding:10px 6px}
-.sides img{width:88px;height:88px;border-radius:50%;object-fit:cover}
+.sides img{width:88px;height:88px;border-radius:50%;object-fit:cover;object-position:top}
 .del{display:flex;gap:12px;align-items:center}
 .del b{flex:1}
 .del button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid #ff8a70;background:none;color:#ff8a70;cursor:pointer}
