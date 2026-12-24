@@ -143,6 +143,51 @@ def init_db():
 def when(iso):
     return datetime.fromisoformat(iso).astimezone(TZ).strftime("%a %-d %b, %H:%M")
 
+@app.template_filter("local_input")
+def local_input(iso):
+    return datetime.fromisoformat(iso).astimezone(TZ).strftime("%Y-%m-%dT%H:%M")
+
+def edit_cards(form):
+    """Apply start time, name, removal and new fight edits. Returns form fields that must not be saved."""
+    skip = set()
+    for key, value in form.items():
+        if key.startswith("starts_at") and key[9:].isdigit():
+            ev = db().execute("SELECT starts_at FROM events WHERE id=?", (int(key[9:]),)).fetchone()
+            if ev and value and value != local_input(ev["starts_at"]):
+                try:
+                    start = datetime.fromisoformat(value).replace(tzinfo=TZ).astimezone(timezone.utc)
+                except ValueError:
+                    flash("That start time was not understood, so it was not changed.")
+                    continue
+                db().execute("UPDATE events SET starts_at=? WHERE id=?", (start.isoformat(), int(key[9:])))
+        elif key.startswith("remove") and key[6:].isdigit():
+            db().execute("DELETE FROM picks WHERE fight_id=?", (int(key[6:]),))
+            db().execute("DELETE FROM fights WHERE id=?", (int(key[6:]),))
+    for key, value in form.items():
+        for side in ("red", "blue"):
+            prefix = f"name_{side}"
+            if not (key.startswith(prefix) and key[len(prefix):].isdigit()):
+                continue
+            fid, name = int(key[len(prefix):]), value.strip()[:60]
+            fight = db().execute(f"SELECT {side} AS name FROM fights WHERE id=?", (fid,)).fetchone()
+            if not fight or not name or name == fight["name"]:
+                continue
+            db().execute(f"UPDATE fights SET {side}=? WHERE id=?", (name, fid))
+            if form.get(f"typo{fid}"):
+                continue
+            # A different fighter: old picks, result and fighter details no longer apply
+            db().execute("DELETE FROM picks WHERE fight_id=?", (fid,))
+            db().execute(f"UPDATE fights SET result=NULL, {side}_photo='', {side}_country='', {side}_tape='' WHERE id=?", (fid,))
+            skip.update({f"result{fid}", f"{side}_photo{fid}", f"{side}_country{fid}", f"{side}_tape{fid}"})
+    for key, value in form.items():
+        if key.startswith("add_card") and key[8:].isdigit() and value.strip():
+            try:
+                db().executemany("INSERT INTO fights(event_id,red,blue,section) VALUES(?,?,?,?)",
+                                 [(int(key[8:]), *f) for f in parse_card(value)])
+            except ValueError:
+                flash("New fights not added: use one 'Name vs Name' per line.")
+    return skip
+
 def locked(event):
     return now() >= datetime.fromisoformat(event["starts_at"])
 
@@ -344,7 +389,10 @@ def admin():
                 db().commit()
                 flash("Deleted.")
         else:
+            skip = edit_cards(request.form)
             for key, value in request.form.items():
+                if key in skip:
+                    continue
                 if key.startswith("result") and key[6:].isdigit():
                     db().execute("UPDATE fights SET result=? WHERE id=?",
                                  (value if value in ("red", "blue", "void") else None, int(key[6:])))

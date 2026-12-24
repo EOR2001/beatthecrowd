@@ -14,13 +14,19 @@
 <label>Official event page <input name="url" type="url" placeholder="https://…"></label>
 <label>Card, one fight per line: Name vs Name. Put "Main card" or "Prelims" on its own line to start a section. <textarea name="card" rows="8" required></textarea></label>
 <button class="send">Add event</button></form>
-<h2>Results and tale of the tape</h2>
+<h2>Edit events</h2>
+<p>Changing a fighter's name or removing a fight deletes the picks on that fight. Tick "Spelling fix" to keep them.</p>
 <p>Tape order: record, age, height, reach, stance (comma separated; leave a gap empty, like 9-0,25,,,).</p>
 {% for e in events %}
 <form method="post" class="card stack"><input type="hidden" name="csrf" value="{{ session.csrf }}">
 <b>{{ e.name }}</b>
+<label>Start (Irish time) <input name="starts_at{{ e.id }}" type="datetime-local" value="{{ e.starts_at|local_input }}" required></label>
 <label>Official event page <input name="event_url{{ e.id }}" type="url" value="{{ e.url }}" placeholder="https://…"></label>
 {% for f in fights[e.id] %}
+<label>Red corner <input name="name_red{{ f.id }}" value="{{ f.red }}" maxlength="60" required></label>
+<label>Blue corner <input name="name_blue{{ f.id }}" value="{{ f.blue }}" maxlength="60" required></label>
+<label><input type="checkbox" name="typo{{ f.id }}"> Spelling fix (keep picks)</label>
+<label><input type="checkbox" name="remove{{ f.id }}"> Remove this fight</label>
 <label>{{ f.red }} vs {{ f.blue }}
 <select name="result{{ f.id }}">
   {% for value, text in [('', 'No result yet'), ('red', f.red), ('blue', f.blue), ('void', 'Draw / cancelled')] %}
@@ -33,6 +39,7 @@
 <label>{{ f.red }} tape <input name="red_tape{{ f.id }}" value="{{ f.red_tape }}" maxlength="100"></label>
 <label>{{ f.blue }} tape <input name="blue_tape{{ f.id }}" value="{{ f.blue_tape }}" maxlength="100"></label>
 {% endfor %}
+<label>Add fights, one per line: Name vs Name <textarea name="add_card{{ e.id }}" rows="2"></textarea></label>
 <button class="send">Save</button></form>
 {% endfor %}
 <h2>Delete</h2>
