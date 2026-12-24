@@ -43,6 +43,9 @@
 </fieldset>
 {% endfor %}
 {% endfor %}
-{% if not locked %}<button class="send">Send my picks</button>{% endif %}
+{% if not locked %}
+{% if g.user %}<button class="send">Send my picks</button>
+{% else %}<a class="cta" href="{{ url_for('login', next=url_for('event', event_id=event.id)) }}">Log in to send your picks</a>{% endif %}
+{% endif %}
 </form>
 {% endblock %}

@@ -7,4 +7,6 @@
 <label>Password <input name="password" type="password" required></label>
 <button class="send">{{ title }}</button>
 </form>
+{% set other, label = ('signup', 'New here? Sign up') if request.endpoint == 'login' else ('login', 'Have an account? Log in') %}
+<a class="alt" href="{{ url_for(other, next=request.args.get('next')) }}">{{ label }}</a>
 {% endblock %}

@@ -13,7 +13,7 @@
   {% for p in promos %}<a class="{{ 'on' if p == promo }}" href="{{ url_for('index', promotion=p) }}">{{ p }}</a>{% endfor %}
 </div>
 {% if upcoming %}{% set e = upcoming[0] %}
-<a class="hero" href="{{ url_for('event', event_id=e.id) }}">
+<a class="hero" href="{{ url_for('event', event_id=e.id) if g.user else url_for('login', next=url_for('event', event_id=e.id)) }}">
   <span class="tag">Next up · {{ e.promotion }}</span>
   <h1>{{ e.name }}</h1>
   <span class="meta">{{ e.starts_at|when }}{% if e.watch %} · {{ e.watch }}{% endif %}</span>

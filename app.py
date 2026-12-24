@@ -203,6 +203,12 @@ def load_user_and_check_csrf():
     if request.method == "POST" and not secrets.compare_digest(request.form.get("csrf", "").encode(), session["csrf"].encode()):
         abort(400)
 
+def next_page():
+    """Where to go after logging in. Only paths on this site are followed."""
+    target = request.args.get("next", "")
+    safe = target.startswith("/") and not target.startswith("//") and "\\" not in target and target.isprintable()
+    return target if safe else url_for("index")
+
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -253,7 +259,7 @@ def signup():
                 cur = db().execute("INSERT INTO users(username,password) VALUES(?,?)", (name, generate_password_hash(pw, method="pbkdf2:sha256")))
                 db().commit()
                 sign_in(cur.lastrowid)
-                return redirect(url_for("index"))
+                return redirect(next_page())
             except sqlite3.IntegrityError:
                 flash("That username is taken.")
     return render_template("auth.html", title="Sign up")
@@ -264,7 +270,7 @@ def login():
         u = db().execute("SELECT * FROM users WHERE username=?", (request.form.get("username", "").strip(),)).fetchone()
         if u and check_password_hash(u["password"], request.form.get("password", "")):
             sign_in(u["id"])
-            return redirect(url_for("index"))
+            return redirect(next_page())
         flash("Wrong username or password.")
     return render_template("auth.html", title="Log in")
 
@@ -280,7 +286,7 @@ def event(event_id):
     if request.method == "POST":
         if not g.user:
             flash("Log in to make picks.")
-            return redirect(url_for("login"))
+            return redirect(url_for("login", next=url_for("event", event_id=event_id)))
         if locked(ev):
             flash("Picks are locked.")
         else:
