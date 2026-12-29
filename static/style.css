@@ -46,7 +46,7 @@ nav .brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:#fff
 .brand i{width:30px;height:30px;border-radius:9px;transform:skewX(-8deg);background:linear-gradient(115deg,#e8573a 50%,#3d82e0 50%)}
 nav .brand b{display:block;color:#fff;font-size:16px;font-weight:900;font-style:italic;letter-spacing:.3px;line-height:1.1}
 nav .brand small{text-align:left;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:#8b8e98}
-.chips{display:flex;gap:8px;overflow-x:auto;margin:4px 0 16px;scrollbar-width:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
 .chips a{flex:none;margin:0;padding:8px 14px;font-size:14px;font-weight:600;border-color:#2c2f38;background:#15171c;color:#c9cbd2}
 .chips a.on{background:#f5f3ee;border-color:#f5f3ee;color:#0c0d10}
 .hero{display:block;text-decoration:none;border-radius:22px;padding:22px;border:1px solid #2c2f38;background:linear-gradient(120deg,rgba(232,87,58,.28),rgba(21,23,28,0) 45%,rgba(61,130,224,.28)),#15171c}
