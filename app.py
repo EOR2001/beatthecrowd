@@ -274,7 +274,7 @@ def index():
     events = db().execute("SELECT * FROM events WHERE (?='' OR promotion=?) ORDER BY starts_at", (promo, promo)).fetchall()
     upcoming = [e for e in events if not locked(e)]
     past = [e for e in events if locked(e)][::-1]
-    promos = [r[0] for r in db().execute("SELECT DISTINCT promotion FROM events ORDER BY promotion")]
+    promos = [r[0] for r in db().execute("SELECT promotion FROM events GROUP BY promotion ORDER BY upper(promotion)<>'UFC', promotion")]
     return render_template("index.html", upcoming=upcoming, past=past, promos=promos, promo=promo)
 
 @app.route("/signup", methods=["GET", "POST"])
