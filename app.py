@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import results
+
 BASE = Path(__file__).parent
 TZ = ZoneInfo("Europe/Dublin")
 
@@ -375,7 +377,9 @@ def admin():
             flash("Wrong admin password, or ADMIN_PASSWORD is not set.")
         return render_template("admin.html", authed=False)
     if request.method == "POST":
-        if request.form.get("action") == "add":
+        if request.form.get("action") == "check_results":
+            flash(f"Results filled in: {results.check(app.config['DATABASE'])}")
+        elif request.form.get("action") == "add":
             try:
                 fights = parse_card(request.form["card"])
                 start = datetime.fromisoformat(request.form["starts_at"]).replace(tzinfo=TZ)
@@ -426,6 +430,8 @@ def admin():
     return render_template("admin.html", authed=True, events=events, fights=fights, users=users)
 
 init_db()
+if os.environ.get("AUTO_RESULTS") != "0":
+    results.start(app.config["DATABASE"])
 
 if __name__ == "__main__":
     app.run(port=5001)

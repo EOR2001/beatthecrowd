@@ -5,6 +5,8 @@
 <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ session.csrf }}">
 <label>Admin password <input name="password" type="password" required></label><button class="send">Enter</button></form>
 {% else %}
+<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="check_results">
+<button class="send">Check results now</button></form>
 <h2>Add an event</h2>
 <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="add">
 <label>Promotion <input name="promotion" required></label>
