@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import importer
 import results
 
 BASE = Path(__file__).parent
@@ -83,6 +84,7 @@ def add_event(promotion, name, starts_at, watch, fights, url=""):
     db().execute("UPDATE events SET url=? WHERE id=?", (url, cur.lastrowid))
     db().executemany("INSERT INTO fights(event_id,red,blue,section) VALUES(?,?,?,?)",
                      [(cur.lastrowid, f[0], f[1], f[2] if len(f) > 2 else "main") for f in fights])
+    return cur.lastrowid
 
 SAMPLE_TAPE = {  # invented: record, age, height, reach, stance
     "Kane Dray": "18-2, 29, 180 cm, 185 cm, Orthodox", "Mateo Ruiz": "16-3, 31, 177 cm, 180 cm, Southpaw",
@@ -379,6 +381,13 @@ def admin():
     if request.method == "POST":
         if request.form.get("action") == "check_results":
             flash(f"Results filled in: {results.check(app.config['DATABASE'])}")
+        elif request.form.get("action") == "import":
+            try:
+                added, skipped = importer.save(db(), importer.parse(request.form.get("data", "")), add_event)
+                db().commit()
+                flash(f"Added: {', '.join(added) or 'nothing'}." + (f" Already there, left alone: {', '.join(skipped)}." if skipped else ""))
+            except ValueError as e:
+                flash(f"Nothing added. {e}")
         elif request.form.get("action") == "add":
             try:
                 fights = parse_card(request.form["card"])
@@ -423,11 +432,13 @@ def admin():
                         db().execute(f"UPDATE fights SET {col}=? WHERE id=?", (value.strip()[:100], int(key[len(col):])))
             db().commit()
             flash("Saved.")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", tab=request.args.get("tab")))
     events = db().execute("SELECT * FROM events ORDER BY starts_at").fetchall()
     fights = {e["id"]: db().execute("SELECT * FROM fights WHERE event_id=? ORDER BY id", (e["id"],)).fetchall() for e in events}
     users = db().execute("SELECT id, username FROM users ORDER BY username").fetchall()
-    return render_template("admin.html", authed=True, events=events, fights=fights, users=users)
+    tab = request.args.get("tab")
+    return render_template("admin.html", authed=True, events=events, fights=fights, users=users,
+                           tab=tab if tab in ("events", "add", "import", "delete") else "events", prompt=importer.PROMPT)
 
 init_db()
 if os.environ.get("AUTO_RESULTS") != "0":

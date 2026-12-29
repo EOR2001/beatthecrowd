@@ -106,3 +106,8 @@ tr:last-child td{border-bottom:0}
 .flash{border:1px solid #5c5126}
 .del{margin-bottom:8px}
 .alt{display:block;text-align:center;text-decoration:none;font-weight:700;border:1px solid #454a57;border-radius:12px;padding:13px}
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.tabs a { padding: 8px 14px; border: 1px solid currentColor; border-radius: 999px; text-decoration: none; opacity: .6; }
+.tabs a.on { opacity: 1; font-weight: 700; }
+details.card summary { cursor: pointer; }
