@@ -99,7 +99,7 @@ def migrate():
     """Add newer columns to an existing database without losing picks."""
     have = {r["name"] for r in db().execute("PRAGMA table_info(fights)")}
     for col, spec in [("section", "TEXT NOT NULL DEFAULT 'main'"), ("red_tape", "TEXT NOT NULL DEFAULT ''"), ("blue_tape", "TEXT NOT NULL DEFAULT ''"),
-                      ("red_photo", "TEXT NOT NULL DEFAULT ''"), ("blue_photo", "TEXT NOT NULL DEFAULT ''")]:
+                      ("red_photo", "TEXT NOT NULL DEFAULT ''"), ("blue_photo", "TEXT NOT NULL DEFAULT ''"), ("weight", "TEXT NOT NULL DEFAULT ''")]:
         if col not in have:
             db().execute(f"ALTER TABLE fights ADD COLUMN {col} {spec}")
     for side in ("red", "blue"):
@@ -416,9 +416,10 @@ def admin():
             flash(f"Results filled in: {results.check(app.config['DATABASE'])}")
         elif request.form.get("action") == "import":
             try:
-                added, skipped = importer.save(db(), importer.parse(request.form.get("data", "")), add_event)
+                added, filled, skipped = importer.save(db(), importer.parse(request.form.get("data", "")), add_event)
                 db().commit()
-                flash(f"Added: {', '.join(added) or 'nothing'}." + (f" Already there, left alone: {', '.join(skipped)}." if skipped else ""))
+                flash(f"Added: {', '.join(added) or 'nothing'}."
+                      + (f" Filled in blanks: {', '.join(filled)}." if filled else "") + (f" Already there, left alone: {', '.join(skipped)}." if skipped else ""))
             except ValueError as e:
                 flash(f"Nothing added. {e}")
         elif request.form.get("action") == "add":
@@ -457,7 +458,7 @@ def admin():
                         db().execute(f"UPDATE fights SET {col}=? WHERE id=?", (url, int(key[len(col):])))
                 if key.startswith("event_url") and key[9:].isdigit():
                     db().execute("UPDATE events SET url=? WHERE id=?", (clean_url(value), int(key[9:])))
-                for col in ("red_country", "blue_country"):
+                for col in ("red_country", "blue_country", "weight"):
                     if key.startswith(col) and key[len(col):].isdigit():
                         db().execute(f"UPDATE fights SET {col}=? WHERE id=?", (value.strip()[:60], int(key[len(col):])))
                 for col in ("red_tape", "blue_tape"):

@@ -14,6 +14,7 @@
 {% if group %}<h2>{{ heading }}</h2>{% endif %}
 {% for f in group %}
 <fieldset class="card" {{ 'disabled' if locked }}>
+  {% if f.weight %}<small class="weight">{{ f.weight }}</small>{% endif %}
   <div class="sides">
   {% for side, name in [('red', f.red), ('blue', f.blue)] %}
     <label class="{{ side }}"><input type="radio" name="fight{{ f.id }}" value="{{ side }}" {{ 'checked' if mine.get(f.id) == side }}><span>

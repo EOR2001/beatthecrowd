@@ -47,6 +47,7 @@
   {% for value, text in [('', 'No result yet'), ('red', f.red), ('blue', f.blue), ('void', 'Draw / cancelled')] %}
   <option value="{{ value }}" {{ 'selected' if (f.result or '') == value }}>{{ text }}</option>{% endfor %}
 </select></label>
+<label>Weight class <input name="weight{{ f.id }}" value="{{ f.weight }}" maxlength="60" placeholder="Lightweight"></label>
 <label>{{ f.red }} photo link <input name="red_photo{{ f.id }}" value="{{ f.red_photo }}" placeholder="https://… or /static/name.jpg"></label>
 <label>{{ f.blue }} photo link <input name="blue_photo{{ f.id }}" value="{{ f.blue_photo }}" placeholder="https://… or /static/name.jpg"></label>
 <label>{{ f.red }} country <input name="red_country{{ f.id }}" value="{{ f.red_country }}" maxlength="60"></label>

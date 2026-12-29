@@ -4,13 +4,13 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Dublin")
-EXTRAS = ("red_tape", "blue_tape", "red_country", "blue_country", "red_photo", "blue_photo")
+EXTRAS = ("red_tape", "blue_tape", "red_country", "blue_country", "red_photo", "blue_photo", "weight")
 
 PROMPT = """Find upcoming fight cards on the official promotion websites and reply with only a JSON list, like this:
 
 [{"promotion": "Oktagon", "name": "Oktagon 101", "starts_at": "2027-01-16T16:00", "watch": "oktagon.tv",
   "url": "https://official-event-page",
-  "fights": [{"red": "Full Name", "blue": "Full Name", "section": "main",
+  "fights": [{"red": "Full Name", "blue": "Full Name", "section": "main", "weight": "Lightweight",
               "red_country": "", "blue_country": "",
               "red_tape": "record,age,height,reach,stance", "blue_tape": "",
               "red_photo": "", "blue_photo": ""}]}]
@@ -18,6 +18,7 @@ PROMPT = """Find upcoming fight cards on the official promotion websites and rep
 Rules:
 - starts_at is Irish time.
 - section is "main" or "prelim".
+- weight is the weight class, like "Welterweight" or "Women's strawweight". For a catchweight, give the limit.
 - Never guess. Leave anything you can't confirm as "".
 - Photos: only https links from official UFC, ONE or Oktagon pages.
 
@@ -60,13 +61,25 @@ def parse(text):
                        "url": url if url.startswith("https://") else "", "fights": fights})
     return events
 
+def fill_blanks(conn, event_id, fights):
+    """Fill empty details on fights already saved, matched by both names. Returns how many were filled."""
+    count = 0
+    for f in fights:
+        for k in EXTRAS:
+            if f[k]:
+                # A tape of only commas and dashes counts as empty
+                count += conn.execute(f"UPDATE fights SET {k}=? WHERE event_id=? AND red=? AND blue=? AND trim({k}, ' ,-')=''",
+                                      (f[k], event_id, f["red"], f["blue"])).rowcount
+    return count
+
 def save(conn, events, add_event):
-    """Adds events that aren't there yet. Existing ones are left alone, so picks are safe."""
-    added, skipped = [], []
+    """Adds events that aren't there yet. Existing ones only get blank fight details filled in, so picks are safe."""
+    added, filled, skipped = [], [], []
     for ev in events:
-        if conn.execute("SELECT 1 FROM events WHERE lower(promotion)=lower(?) AND lower(name)=lower(?)",
-                        (ev["promotion"], ev["name"])).fetchone():
-            skipped.append(ev["name"])
+        old = conn.execute("SELECT id FROM events WHERE lower(promotion)=lower(?) AND lower(name)=lower(?)",
+                           (ev["promotion"], ev["name"])).fetchone()
+        if old:
+            (filled if fill_blanks(conn, old[0], ev["fights"]) else skipped).append(ev["name"])
             continue
         event_id = add_event(ev["promotion"], ev["name"], ev["start"], ev["watch"],
                              [(f["red"], f["blue"], f["section"]) for f in ev["fights"]], ev["url"])
@@ -75,4 +88,4 @@ def save(conn, events, add_event):
             conn.execute(f"UPDATE fights SET {','.join(k + '=?' for k in EXTRAS)} WHERE id=?",
                          (*[f[k] for k in EXTRAS], fight_id))
         added.append(ev["name"])
-    return added, skipped
+    return added, filled, skipped
