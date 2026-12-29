@@ -12,7 +12,8 @@ API = "https://en.wikipedia.org/w/api.php?"
 AGENT = "BeatTheCrowd/1.0 (https://beatthecrowdko.com)"
 EVERY = 30 * 60  # seconds between checks
 DAYS = 7         # stop looking after this long
-YEAR_PAGES = {"glory": "{} in Glory", "oktagon": "{} in Oktagon MMA", "one": "{} in ONE Championship"}
+YEAR_PAGES = {"glory": "{} in Glory", "oktagon": "{} in Oktagon MMA", "one": "{} in ONE Championship",
+              "ksw": "{} in Konfrontacja Sztuk Walki", "cage": "{} in Cage Warriors"}
 log = logging.getLogger(__name__)
 
 def api(**params):
