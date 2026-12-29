@@ -1,4 +1,4 @@
-import hashlib, os, secrets, sqlite3, string
+import hashlib, ipaddress, os, secrets, sqlite3, string, time
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
@@ -222,6 +222,33 @@ def login_required(view):
         return view(*args, **kwargs)
     return wrapped
 
+TRIES, WINDOW = 10, 15 * 60  # wrong passwords allowed per visitor, and seconds until they expire
+wrong = {}  # (page, visitor) -> times of wrong passwords. In memory, so a restart clears it
+
+def visitor():
+    """The visitor's address. Railway sets X-Real-IP; without it, use the connection's own address."""
+    ip = request.headers.get("X-Real-IP") or request.remote_addr or ""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    # One home or phone gets a whole IPv6 /64, so count that as one visitor
+    return str(ipaddress.ip_network((addr, 64), strict=False)) if addr.version == 6 else ip
+
+def blocked(page):
+    cutoff = time.monotonic() - WINDOW
+    for key, times in list(wrong.items()):
+        wrong[key] = [t for t in times if t > cutoff]
+        if not wrong[key]:
+            del wrong[key]
+    if len(wrong.get((page, visitor()), [])) < TRIES:
+        return False
+    flash("Too many wrong passwords. Try again in 15 minutes.")
+    return True
+
+def count_wrong(page):
+    wrong.setdefault((page, visitor()), []).append(time.monotonic())
+
 def account_key(password_hash):
     """Ties a login to one account, so a reused id can't inherit an old session."""
     return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
@@ -271,10 +298,13 @@ def signup():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        if blocked("login"):
+            return render_template("auth.html", title="Log in"), 429
         u = db().execute("SELECT * FROM users WHERE username=?", (request.form.get("username", "").strip(),)).fetchone()
         if u and check_password_hash(u["password"], request.form.get("password", "")):
             sign_in(u["id"])
             return redirect(next_page())
+        count_wrong("login")
         flash("Wrong username or password.")
     return render_template("auth.html", title="Log in")
 
@@ -372,10 +402,13 @@ def league(league_id):
 def admin():
     if not session.get("admin"):
         if request.method == "POST":
+            if blocked("admin"):
+                return render_template("admin.html", authed=False), 429
             expected = app.config["ADMIN_PASSWORD"]
             if expected and secrets.compare_digest(request.form.get("password", "").encode(), expected.encode()):
                 session["admin"] = True
                 return redirect(url_for("admin"))
+            count_wrong("admin")
             flash("Wrong admin password, or ADMIN_PASSWORD is not set.")
         return render_template("admin.html", authed=False)
     if request.method == "POST":

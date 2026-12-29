@@ -16,7 +16,7 @@ Delete the file to start fresh. Times are entered and shown as Irish time.
 - Set COOKIE_SECURE=1 and serve over HTTPS
 - Run with a production server (pip install gunicorn; gunicorn app:app)
 - Back up fightpicks.db daily
-- Add rate limiting on login and the admin page
+- Login and admin allow 10 wrong passwords per visitor every 15 minutes (TRIES and WINDOW in app.py)
 
 ## Results
 Blank results are filled from Wikipedia every 30 minutes (results.py). Set AUTO_RESULTS=0 to turn it off.
