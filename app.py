@@ -419,7 +419,7 @@ def admin():
                 added, filled, skipped = importer.save(db(), importer.parse(request.form.get("data", "")), add_event)
                 db().commit()
                 flash(f"Added: {', '.join(added) or 'nothing'}."
-                      + (f" Filled in blanks: {', '.join(filled)}." if filled else "") + (f" Already there, left alone: {', '.join(skipped)}." if skipped else ""))
+                      + (f" Updated: {', '.join(filled)}." if filled else "") + (f" Already there, left alone: {', '.join(skipped)}." if skipped else ""))
             except ValueError as e:
                 flash(f"Nothing added. {e}")
         elif request.form.get("action") == "add":
